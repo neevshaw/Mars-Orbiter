@@ -1,0 +1,12 @@
+name: mars-orbiter-tf
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - numpy
+  - matplotlib
+  - pygame
+  - pip:
+      # GPU (Linux/WSL2): the [and-cuda] extra installs CUDA runtime deps via pip.
+      - "tensorflow[and-cuda]"
