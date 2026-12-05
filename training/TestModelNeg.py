@@ -219,10 +219,7 @@ def calc_eccentricity(satellite, planet,
                           pos_tol=1.0, 
                           vel_tol=0.01, 
                           max_steps=4000):
-    """Simulate one orbit under gravity only.
-
-    Returns (eccentricity, True if the orbit stays between 80 and 120 miles).
-    """
+    """Simulate one orbit; return (eccentricity, whether it stays between 80 and 120 miles)."""
     x0, y0 = satellite.x, satellite.y
     dx0, dy0 = satellite.dx, satellite.dy
 
@@ -491,7 +488,7 @@ def main():
 
         if not hlp and not ps:
             time = pg.time.get_ticks()
-        # display intro text for 15 seconds      
+        # display intro text for 7 seconds      
         if (time - starttime - helptime) <= 7000:  # time in milliseconds
             instruct_label(screen, intro_text, GREEN, 145, 100)
 
