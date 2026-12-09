@@ -231,7 +231,7 @@ def cast_shadow(screen, width):
     shadow.fill((0, 0, 0, 210))  # last number sets transparency
     screen.blit(shadow, (0, 270))  # tuple is top left coordinates
 
-def preprocess_state_for_model(sat, planet, ecc) -> np.ndarray:
+def preprocess_state_for_model(sat, planet, ecc):
     # Matches TrainOrbiter.preprocess_state()
     x = float(sat.x)
     y = float(sat.y)

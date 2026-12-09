@@ -14,7 +14,7 @@ import tensorflow as tf
 import Orbiter as orb
 
 
-def _configure_tensorflow() -> str:
+def _configure_tensorflow():
     """Configure TF memory growth if GPUs are available and return device string."""
     gpus = tf.config.list_physical_devices("GPU")
     if gpus:
@@ -64,16 +64,16 @@ class Transition:
 
 
 class ReplayBuffer:
-    def __init__(self, capacity: int):
+    def __init__(self, capacity):
         self.buf = deque(maxlen=capacity)
 
-    def __len__(self) -> int:
+    def __len__(self):
         return len(self.buf)
 
-    def push(self, tr: Transition) -> None:
+    def push(self, tr):
         self.buf.append(tr)
 
-    def sample(self, batch_size: int):
+    def sample(self, batch_size):
         batch = random.sample(self.buf, batch_size)
         s = np.stack([b.s for b in batch]).astype(np.float32)
         a = np.array([b.a for b in batch], dtype=np.int32)
@@ -84,7 +84,7 @@ class ReplayBuffer:
 
 
 
-def preprocess_state(raw_state: np.ndarray) -> np.ndarray:
+def preprocess_state(raw_state):
     """Normalize the raw Orbiter state [x, dx, y, dy, eccentricity, distance, fuel, radio]."""
 
     x, dx, y, dy, ecc, dist, fuel, radio = raw_state
@@ -105,13 +105,13 @@ def preprocess_state(raw_state: np.ndarray) -> np.ndarray:
     return np.array([-rx, -vx, ry, vy, e, d, f], dtype=np.float32), radio
 
 
-def scale_reward(r: float) -> float:
+def scale_reward(r):
     """Scale raw reward (can be very large) to keep Q-values stable."""
     return 2*float(np.tanh(r / 600.0))
 
 
 
-def build_q_network(state_size: int, num_actions: int) -> tf.keras.Model:
+def build_q_network(state_size, num_actions):
     inp = tf.keras.layers.Input(shape=(state_size,), dtype=tf.float32)
     x = tf.keras.layers.Dense(256, activation="relu")(inp)
     x = tf.keras.layers.Dense(256, activation="relu")(x)
@@ -147,21 +147,21 @@ def train_step(q_net, target_net, optimizer, states, actions, rewards, next_stat
 
 
 
-def epsilon_by_step(step: int) -> float:
+def epsilon_by_step(step):
     if step >= EPS_DECAY_STEPS:
         return EPS_END
     frac = step / float(EPS_DECAY_STEPS)
     return EPS_START + frac * (EPS_END - EPS_START)
 
 
-def biased_random_action(p_no_thrust: float = 0.9) -> int:
+def biased_random_action(p_no_thrust = 0.9):
     """Random action biased toward 0 (no thrust), since thrusting triggers the slow eccentricity calculation."""
     if random.random() < p_no_thrust:
         return 0
     return random.choice([1, 2, 3, 4])
 
 
-def select_action(q_net: tf.keras.Model, state: np.ndarray, eps: float) -> int:
+def select_action(q_net, state, eps):
     if random.random() < eps:
         return biased_random_action()
     q = q_net(state[None, :], training=False).numpy()[0]
@@ -169,7 +169,7 @@ def select_action(q_net: tf.keras.Model, state: np.ndarray, eps: float) -> int:
 
 
 
-def main() -> None:
+def main():
     device = _configure_tensorflow()
     print(f"TensorFlow: {tf.__version__}")
     print(f"GPUs detected: {tf.config.list_physical_devices('GPU')}")

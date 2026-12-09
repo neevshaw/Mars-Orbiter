@@ -1,4 +1,3 @@
-from __future__ import annotations
 import numpy as np
 import tensorflow as tf
 
@@ -35,7 +34,7 @@ ACTION_NAMES = {
 }
 
 
-def load_model() -> tf.keras.Model:
+def load_model():
     if os.path.exists(BEST_MODEL):
         path = BEST_MODEL
     else:
@@ -47,7 +46,7 @@ def load_model() -> tf.keras.Model:
     return tf.keras.models.load_model(path)
 
 
-def preprocess_state_for_model(sat, planet, ecc) -> np.ndarray:
+def preprocess_state_for_model(sat, planet, ecc):
     # Matches TrainOrbiter.preprocess_state()
     x = float(sat.x)
     y = float(sat.y)
