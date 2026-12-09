@@ -1,11 +1,8 @@
 """Train a Deep Q-Network (DQN) agent to play Mars Orbiter using the headless Orbiter environment."""
 
-from __future__ import annotations
-
 import os
 import time
 import random
-from dataclasses import dataclass
 from collections import deque
 
 import numpy as np
@@ -54,15 +51,6 @@ MODEL_PATH = os.path.join(MODEL_DIR, "mars_orbiter_best_dqn_tf.keras")
 
 
 
-@dataclass
-class Transition:
-    s: np.ndarray
-    a: int
-    r: float
-    sp: np.ndarray
-    done: float
-
-
 class ReplayBuffer:
     def __init__(self, capacity):
         self.buf = deque(maxlen=capacity)
@@ -75,11 +63,11 @@ class ReplayBuffer:
 
     def sample(self, batch_size):
         batch = random.sample(self.buf, batch_size)
-        s = np.stack([b.s for b in batch]).astype(np.float32)
-        a = np.array([b.a for b in batch], dtype=np.int32)
-        r = np.array([b.r for b in batch], dtype=np.float32)
-        sp = np.stack([b.sp for b in batch]).astype(np.float32)
-        done = np.array([b.done for b in batch], dtype=np.float32)
+        s = np.stack([b["s"] for b in batch]).astype(np.float32)
+        a = np.array([b["a"] for b in batch], dtype=np.int32)
+        r = np.array([b["r"] for b in batch], dtype=np.float32)
+        sp = np.stack([b["sp"] for b in batch]).astype(np.float32)
+        done = np.array([b["done"] for b in batch], dtype=np.float32)
         return s, a, r, sp, done
 
 
@@ -219,7 +207,7 @@ def main():
 
                 r_scaled = scale_reward(float(r_raw))
 
-                replay.push(Transition(s=s, a=a, r=r_scaled, sp=sp, done=float(done)))
+                replay.push({"s": s, "a": a, "r": r_scaled, "sp": sp, "done": float(done)})
 
                 s = sp
                 ep_len += 1
