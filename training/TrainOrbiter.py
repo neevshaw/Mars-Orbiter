@@ -1,4 +1,3 @@
-"""Train a Deep Q-Network (DQN) agent to play Mars Orbiter using the headless Orbiter environment."""
 
 import os
 import time
@@ -12,10 +11,8 @@ import Orbiter as orb
 
 
 def _configure_tensorflow():
-    """Configure TF memory growth if GPUs are available and return device string."""
     gpus = tf.config.list_physical_devices("GPU")
     if gpus:
-        # Avoid TF pre-allocating all VRAM.
         try:
             for gpu in gpus:
                 tf.config.experimental.set_memory_growth(gpu, True)
@@ -28,7 +25,6 @@ def _configure_tensorflow():
 STATE_SIZE = 7
 NUM_ACTIONS = 5
 
-# Long-horizon task -> higher gamma.
 GAMMA = 0.998
 
 LR = 2e-4
@@ -36,15 +32,15 @@ BATCH_SIZE = 128
 REPLAY_CAPACITY = 200_000
 WARMUP_STEPS = 5_000
 
-TARGET_UPDATE_EVERY = 100  # hard update (copy weights)
+TARGET_UPDATE_EVERY = 100
 TRAIN_EVERY = 1
 
-MAX_EPISODE_STEPS = 650  # training-side cutoff
+MAX_EPISODE_STEPS = 650
 NUM_EPISODES = 50_000
 
 EPS_START = 0.1
 EPS_END = 0.1
-EPS_DECAY_STEPS = 50_000  # linear decay over environment steps
+EPS_DECAY_STEPS = 50_000
 
 MODEL_DIR = "checkpoints"
 MODEL_PATH = os.path.join(MODEL_DIR, "mars_orbiter_best_dqn_tf.keras")
@@ -73,11 +69,9 @@ class ReplayBuffer:
 
 
 def preprocess_state(raw_state):
-    """Normalize the raw Orbiter state [x, dx, y, dy, eccentricity, distance, fuel, radio]."""
 
     x, dx, y, dy, ecc, dist, fuel, radio = raw_state
 
-    # Relative position to Mars (fixed at 400,320)
     rx = (x - 400.0) / 400.0
     ry = (y - 320.0) / 320.0
 
@@ -94,7 +88,6 @@ def preprocess_state(raw_state):
 
 
 def scale_reward(r):
-    """Scale raw reward (can be very large) to keep Q-values stable."""
     return 2*float(np.tanh(r / 600.0))
 
 
@@ -110,9 +103,7 @@ def build_q_network(state_size, num_actions):
 
 @tf.function
 def train_step(q_net, target_net, optimizer, states, actions, rewards, next_states, dones):
-    """One gradient update for DQN (with Double-DQN targets)."""
 
-    # Double DQN: action selection from q_net, evaluation from target_net
     next_q = q_net(next_states)
     next_actions = tf.argmax(next_q, axis=1, output_type=tf.int32)
 
@@ -143,7 +134,6 @@ def epsilon_by_step(step):
 
 
 def biased_random_action(p_no_thrust = 0.9):
-    """Random action biased toward 0 (no thrust), since thrusting triggers the slow eccentricity calculation."""
     if random.random() < p_no_thrust:
         return 0
     return random.choice([1, 2, 3, 4])
@@ -200,7 +190,6 @@ def main():
 
                 raw_sp, r_raw, done_env = env.step(a)
                 sp, radio = preprocess_state(raw_sp)
-                # Training-side cutoff only
                 done = bool(done_env)
                 if ep_len + 1 >= MAX_EPISODE_STEPS:
                     done = True
@@ -215,7 +204,6 @@ def main():
                 ep_return_raw += float(r_raw)
                 ep_return_scaled += float(r_scaled)
 
-                # Learn
                 if len(replay) >= WARMUP_STEPS and (total_steps % TRAIN_EVERY == 0):
                     bs, ba, br, bsp, bd = replay.sample(BATCH_SIZE)
                     with tf.device(device):
@@ -230,18 +218,15 @@ def main():
                             tf.convert_to_tensor(bd),
                         )
 
-                # Target update
                 if total_steps % TARGET_UPDATE_EVERY == 0:
                     target_net.set_weights(q_net.get_weights())
 
-            # Save best model so far
             if ep_return_raw > best_ep_return:
                 best_ep_return = ep_return_raw
                 q_net.save(MODEL_PATH, overwrite=True)
             if ep_return_raw > best_ep_section:
                 best_ep_section = ep_return_raw
 
-            # Print progress
             if ep % 10 == 0 or ep == 1:
                 elapsed = time.time() - start_time
                 sps = total_steps / max(elapsed, 1e-6)

@@ -1,4 +1,3 @@
-"""Nudge satellite into Mars orbit in pygame gravity simulation game."""
 import warnings
 import numpy as np
 warnings.filterwarnings('ignore')
@@ -6,7 +5,7 @@ import os
 import math
 import random
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = '1'
-os.environ['SDL_VIDEO_WINDOW_POS'] = 'center'  # set game window origin
+os.environ['SDL_VIDEO_WINDOW_POS'] = 'center'
 import pygame as pg
 import sys
 import time
@@ -22,7 +21,6 @@ high_score = 0
 model = None
 model_dx = 0
 class Satellite(pg.sprite.Sprite):
-    """Satellite object that rotates to face planet & crashes & burns."""
     
     def __init__(self, background, dx):
         super().__init__()
@@ -31,33 +29,30 @@ class Satellite(pg.sprite.Sprite):
         self.image_crash = pg.image.load(LIB_PATH + "/assets/satellite_crash_40x33.png").convert()
         self.image = self.image_sat
         self.rect = self.image.get_rect()
-        self.image.set_colorkey(BLACK)  # sets transparent color
+        self.image.set_colorkey(BLACK)
         self.x = random.randrange(315, 425)
         self.y = random.randrange(100, 180)
         self.dx = dx
         self.dy = 0
-        self.heading = 0  # initializes dish orientation
+        self.heading = 0
         self.fuel = 100
         self.mass = 1
         self.e = False
         self.ai = False
         self.action = 0
-        self.distance = 0  # initializes distance between satellite & planet
+        self.distance = 0
         self.thrust = pg.mixer.Sound(LIB_PATH + '/assets/thrust_audio.ogg')
-        self.thrust.set_volume(0)  # valid values are 0-1
+        self.thrust.set_volume(0)
 
     def thruster(self, dx, dy):
-        """Execute actions associated with firing thrusters."""
         self.dx += dx
         self.dy += dy
         self.fuel -= 2
         self.thrust.play()     
 
     def check_keys(self):
-        """Check if user presses arrow keys & call thruster() method."""
         keys = pg.key.get_pressed()
         e = False
-        # fire thrusters
         if self.fuel > 0 and self.distance >= 60 and not (self.x >= 0 and self.x <= 400 and self.y >= 270 and self.y <= 370):
             if (not self.ai and keys[pg.K_RIGHT]) or (self.ai and self.action == 1):
                 self.thruster(dx=0.05, dy=0)
@@ -74,42 +69,35 @@ class Satellite(pg.sprite.Sprite):
         self.e = e
             
     def locate(self, planet):
-        """Calculate distance & heading to planet."""
         px, py = planet.x, planet.y
         dist_x = self.x - px
         dist_y = self.y - py
-        # get direction to planet to point dish
         planet_dir_radians = math.atan2(dist_x, dist_y)
         self.heading = planet_dir_radians * 180 / math.pi
-        self.heading -= 90  # sprite is traveling tail-first       
+        self.heading -= 90
         self.distance = math.hypot(dist_x, dist_y)
 
     def rotate(self):
-        """Rotate satellite using degrees so dish faces planet."""
         self.image = pg.transform.rotate(self.image_sat, self.heading)
         self.rect = self.image.get_rect()
 
     def path(self):
-        """Update satellite's position & draw line to trace orbital path."""
         last_center = (self.x, self.y)
         self.x += self.dx
         self.y += self.dy
         pg.draw.line(self.background, WHITE, last_center, (self.x, self.y))
 
     def update(self):
-        """Update satellite object during game."""
         self.check_keys()
         self.rotate()
         self.path()
         self.rect.center = (self.x, self.y)        
-        # change image to fiery red if in atmosphere
         if self.dx == 0 and self.dy == 0:
             self.image = self.image_crash
             self.image = pg.transform.rotate(self.image_crash, self.heading)
             self.image.set_colorkey(BLACK)
             
 class Planet(pg.sprite.Sprite):
-    """Planet object that rotates & projects gravity field."""
     
     def __init__(self):
         super().__init__()
@@ -127,7 +115,6 @@ class Planet(pg.sprite.Sprite):
         self.rotate_by = math.degrees(0.01)
 
     def rotate(self):
-        """Rotate the planet image with each game loop."""
         last_center = self.rect.center
         self.image = pg.transform.rotate(self.image_copy, self.angle)
         self.rect = self.image.get_rect()
@@ -135,22 +122,18 @@ class Planet(pg.sprite.Sprite):
         self.angle += self.rotate_by
 
     def gravity(self, satellite):
-        """Calculate impact of gravity on the satellite."""
-        G = 1.0  # gravitational constant for game
+        G = 1.0
         dist_x = self.x - satellite.x
         dist_y = self.y - satellite.y
         distance = math.hypot(dist_x, dist_y)     
-        # normalize to a unit vector
         dist_x /= distance
         dist_y /= distance
-        # apply gravity
         force = G * (satellite.mass * self.mass) / (math.pow(distance, 2))
         satellite.dx += (dist_x * force)
         satellite.dy += (dist_y * force)
         return satellite.dx, satellite.dy
         
     def update(self):
-        """Call the rotate method."""
         self.rotate()
 
 def calc_eccentricity(satellite, planet, 
@@ -158,7 +141,6 @@ def calc_eccentricity(satellite, planet,
                           pos_tol=1.0, 
                           vel_tol=0.01, 
                           max_steps=4000):
-    """Simulate one orbit; return (eccentricity, whether it stays between 80 and 120 miles)."""
     x0, y0 = satellite.x, satellite.y
     dx0, dy0 = satellite.dx, satellite.dy
 
@@ -168,14 +150,12 @@ def calc_eccentricity(satellite, planet,
     max_r = 0.0
 
     for step in range(max_steps):
-        G = 1.0  # gravitational constant for game
+        G = 1.0
         dist_x = planet.x - x0
         dist_y = planet.y - y0
         distance = math.hypot(dist_x, dist_y)     
-        # normalize to a unit vector
         dist_x /= distance
         dist_y /= distance
-        # apply gravity
         force = G * (satellite.mass * planet.mass) / (math.pow(distance, 2))
         dx0 += (dist_x * force)
         dy0 += (dist_y * force)
@@ -196,7 +176,6 @@ def calc_eccentricity(satellite, planet,
     return (max_r-min_r)/(max_r+min_r), (max_r<=120 and min_r>=80)
 
 def instruct_label(screen, text, color, x, y):
-    """Take screen, list of strings, color, & origin & render text to screen."""
     instruct_font = pg.font.SysFont(None, 25)
     line_spacing = 22
     for index, line in enumerate(text):
@@ -204,7 +183,6 @@ def instruct_label(screen, text, color, x, y):
         screen.blit(label, (x, y + index * line_spacing))
 
 def box_label(screen, text, color, dimensions):
-    """Make fixed-size label from screen, text & left, top, width, height."""
     readout_font = pg.font.SysFont(None, 27)
     base = pg.Rect(dimensions)
     pg.draw.rect(screen, color, base, 0)
@@ -213,7 +191,6 @@ def box_label(screen, text, color, dimensions):
     screen.blit(label, label_rect)
 
 def mapping_on(planet):
-    """Show soil moisture image on Mars."""
     last_center = planet.rect.center
     planet.image_copy = pg.transform.scale(planet.image_water, (100, 100))
     planet.image_copy.set_colorkey(BLACK)
@@ -221,18 +198,15 @@ def mapping_on(planet):
     planet.rect.center = last_center
 
 def mapping_off(planet):
-    """Restore normal planet image."""
     planet.image_copy = pg.transform.scale(planet.image_mars, (100, 100))
     planet.image_copy.set_colorkey(BLACK)
 
 def cast_shadow(screen, width):
-    """Add optional terminator & shadow behind planet to screen."""
-    shadow = pg.Surface((width, 100), flags=pg.SRCALPHA)  # tuple is w,h
-    shadow.fill((0, 0, 0, 210))  # last number sets transparency
-    screen.blit(shadow, (0, 270))  # tuple is top left coordinates
+    shadow = pg.Surface((width, 100), flags=pg.SRCALPHA)
+    shadow.fill((0, 0, 0, 210))
+    screen.blit(shadow, (0, 270))
 
 def preprocess_state_for_model(sat, planet, ecc):
-    # Matches TrainOrbiter.preprocess_state()
     x = float(sat.x)
     y = float(sat.y)
     dx = float(sat.dx)
@@ -251,7 +225,6 @@ def preprocess_state_for_model(sat, planet, ecc):
 
     e = ecc
 
-    # distance feature (target ~100)
     d = (dist - 100.0) / 100.0
 
     f = float(sat.fuel) / 100.0
@@ -275,7 +248,6 @@ def choose_ai_action(state):
 
 
 def play_MarsOrbiter(start_ai=None):
-    """Set-up labels & instructions, create objects & run the game loop."""
     global fullscreen, high_score, model, model_pos, model_neg, model_dx, load_model
     if start_ai == None:
         start_ai = False
@@ -305,7 +277,6 @@ def play_MarsOrbiter(start_ai=None):
         'Escape = Exit Full Screen'        
         ]  
     
-    # instantiate planet and satellite objects
     ai = start_ai
     
     init_dx= random.choice([-3,3])
@@ -319,22 +290,20 @@ def play_MarsOrbiter(start_ai=None):
         model_dx = 1 if init_dx > 0 else -1
 
     
-    # time-keeping
     clock = pg.time.Clock()
     fps = 30
     tick_count = 0
     pg.init()
     
     if fullscreen:
-        window = pg.display.set_mode((800, 645), pg.FULLSCREEN)  #full screen
+        window = pg.display.set_mode((800, 645), pg.FULLSCREEN)
     else:
-        window = pg.display.set_mode((800, 645))  # exit full screen
+        window = pg.display.set_mode((800, 645))
 
     screen = pg.Surface((800,645)).convert()
     pg.display.set_caption("Mars Orbiter")
     background = pg.Surface(screen.get_size())
     
-    # enable sound mixer
     
     patch = pg.image.load(LIB_PATH + "/assets/mgspatch_fixed.png").convert_alpha()
     patch_copy = pg.transform.scale(patch, (500, 500))
@@ -342,9 +311,9 @@ def play_MarsOrbiter(start_ai=None):
     patch = patch_copy
     patch_rect.center = (screen.get_width()/2, screen.get_height()/2)
     screen.blit(patch, patch_rect)
-    screen_rect = window.get_rect()         # actual fullscreen size & position
+    screen_rect = window.get_rect()
     dest = screen.get_rect(center=screen_rect.center)
-    window.fill((0, 0, 0))                  # black bars around it if needed
+    window.fill((0, 0, 0))
     window.blit(screen, dest)
     pg.display.flip()
     
@@ -366,7 +335,6 @@ def play_MarsOrbiter(start_ai=None):
     pg.event.clear()
     
 
-    # for soil moisture mapping functionality
     mapping_enabled = False
     
     running = True
@@ -385,22 +353,21 @@ def play_MarsOrbiter(start_ai=None):
         atmo_braking = False
         if not hlp and not ps:
             tick_count += 1
-        # get keyboard input
         for event in pg.event.get():
-            if event.type == pg.QUIT:  # close window
+            if event.type == pg.QUIT:
                 running = False
                 pg.display.quit()
                 pg.quit()
                 sys.exit()
             elif event.type == pg.KEYDOWN and (event.key == pg.K_f or event.key == pg.K_ESCAPE):
                 if fullscreen:
-                    window = pg.display.set_mode((800, 645))  # exit full screen
+                    window = pg.display.set_mode((800, 645))
                     change += 1
                 else:
-                    window = pg.display.set_mode((800, 645), pg.FULLSCREEN)  #full screen
+                    window = pg.display.set_mode((800, 645), pg.FULLSCREEN)
                 fullscreen =  not fullscreen
             elif event.type == pg.KEYDOWN and event.key == pg.K_SPACE and not hlp and not ps:
-                background.fill(BLACK)  # clear path
+                background.fill(BLACK)
             elif event.type == pg.KEYDOWN and event.key == pg.K_h and not ps:
                 hlp = not hlp
                 if hlp:
@@ -427,13 +394,12 @@ def play_MarsOrbiter(start_ai=None):
             elif event.type == pg.KEYDOWN and event.key == pg.K_s and not hlp and not ps:
                 sat.thrust.set_volume(0.07-sat.thrust.get_volume())
             elif event.type == pg.KEYUP and not hlp:
-                sat.thrust.stop()  # stop sound
-                mapping_off(planet)  # turn-off moisture map view
+                sat.thrust.stop()
+                mapping_off(planet)
             elif mapping_enabled:
                 if event.type == pg.KEYDOWN and event.key == pg.K_m and not hlp and not ps:
                     mapping_on(planet)
 
-        # get heading & distance to planet & apply gravity
         if not hlp and not ps:
             sat.locate(planet)
             if ai and not mapping_enabled and sat.distance > 60 and sat.fuel > 0:
@@ -444,10 +410,8 @@ def play_MarsOrbiter(start_ai=None):
         else:
             atx, aty,  = 0, 0
 
-        # re-blit background for drawing command - prevents clearing path
         screen.blit(background, (0, 0))
         
-        # Fuel/Altitude fail conditions
         if sat.fuel <= 0:
             instruct_label(screen, ['Fuel Depleted!'], RED, 340, 195)
             sat.fuel = 0
@@ -472,7 +436,6 @@ def play_MarsOrbiter(start_ai=None):
             sat.dx /= 1.001
             sat.dy /= 1.001
             atmo_braking = True
-        # enable mapping functionality
         if eccentricity < 0.05 and dist_win:
             if score == 0:
                 score = sat.fuel + (120 - sat.distance) + 1000/((pg.time.get_ticks() - starttime - helptime)/1000)
@@ -501,11 +464,9 @@ def play_MarsOrbiter(start_ai=None):
 
         if not hlp and not ps:
             time = pg.time.get_ticks()
-        # display intro text for 7 seconds      
-        if (time - starttime - helptime) <= 7000:  # time in milliseconds
+        if (time - starttime - helptime) <= 7000:
             instruct_label(screen, intro_text, GREEN, 145, 100)
 
-        # display telemetry and instructions
         box_label(screen, 'Dx', WHITE, (70, 20, 75, 20))
         box_label(screen, 'Dy', WHITE, (150, 20, 80, 20))
         box_label(screen, 'Altitude', condition, (240, 20, 160, 20))
@@ -524,26 +485,24 @@ def play_MarsOrbiter(start_ai=None):
         instruct_label(screen, instruct_text1, WHITE, 10, 575)
         instruct_label(screen, instruct_text2, WHITE, 570, 510)
         if hlp:
-            dim = pg.Surface((screen.get_width(), screen.get_height()), flags=pg.SRCALPHA)  # tuple is w,h
-            dim.fill((0, 0, 0, 150))  # last number sets transparency
-            screen.blit(dim, (0, 0))  # tuple is top left coordinates
+            dim = pg.Surface((screen.get_width(), screen.get_height()), flags=pg.SRCALPHA)
+            dim.fill((0, 0, 0, 150))
+            screen.blit(dim, (0, 0))
             cast_shadow(screen, 400)
             info = pg.Rect((screen.get_width()/2 - 200, screen.get_height()/2 - 200, 400, 400))
             pg.draw.rect(screen, BLACK, info, 0)
             pg.draw.rect(screen, WHITE, info, 5)
-        # add terminator & border
         elif ps:
-            dim = pg.Surface((screen.get_width(), screen.get_height()), flags=pg.SRCALPHA)  # tuple is w,h
-            dim.fill((0, 0, 0, 150))  # last number sets transparency
-            screen.blit(dim, (0, 0))  # tuple is top left coordinates
+            dim = pg.Surface((screen.get_width(), screen.get_height()), flags=pg.SRCALPHA)
+            dim.fill((0, 0, 0, 150))
+            screen.blit(dim, (0, 0))
             cast_shadow(screen, 400)
             box_label(screen, 'Paused', RED, (screen.get_width()/2 - 80, screen.get_height()/2 - 10, 160, 20))
-        # add terminator & border
         else:
             cast_shadow(screen, 400)
-        screen_rect = window.get_rect()         # actual fullscreen size & position
+        screen_rect = window.get_rect()
         dest = screen.get_rect(center=screen_rect.center)
-        window.fill((0, 0, 0))                  # black bars around it if needed
+        window.fill((0, 0, 0))
         window.blit(screen, dest)
         
         pg.display.flip()
