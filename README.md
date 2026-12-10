@@ -22,4 +22,4 @@ Once you're in orbit, your score is shown and you can hold **M** to map Mars' so
  - Atmospheric drag
  - Pausing + help screen
  - Trained a rudimentary reinforcement learning model with a standard DQN approach and implemented a majority of training environment and code
-    - After getting subpar results, I did use an LLM to refine the hyperparameters and model (now implemented using a Double DQN approach)
+    - After getting subpar results, I did use an LLM to refine the hyperparameters and model (now implemented using a Double DQN approach) in order to improve the model performance
